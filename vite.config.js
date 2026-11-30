@@ -1,9 +1,23 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
+import { steamReviewsMiddleware } from './server/steam-reviews.js'
+
+const reviews = steamReviewsMiddleware()
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react()],
+  plugins: [
+    react(),
+    {
+      name: 'steam-reviews',
+      configureServer(server) {
+        server.middlewares.use(reviews)
+      },
+      configurePreviewServer(server) {
+        server.middlewares.use(reviews)
+      },
+    },
+  ],
   server: {
     proxy: {
       '/steam': {

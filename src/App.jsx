@@ -1,55 +1,102 @@
-import {useState} from 'react'
+import { useEffect, useState } from 'react'
 import './App.css'
-import GenreSelector from "./steam/GenreSelector.jsx";
-import {getGamesByTag} from "./steam/steam.js";
+import GenreSelector from './steam/GenreSelector.jsx'
+import ReleaseCharts from './steam/ReleaseCharts.jsx'
+import { getGamesByTag, getReviews } from './steam/steam.js'
+
+const emptyCatalog = { games: [], reviewsByAppId: {} }
+const number = new Intl.NumberFormat('ru-RU')
 
 function App() {
-  const [selectedTag, setSelectedTag] = useState(null)
-  const [games, setGames] = useState([])
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState(null)
+    const [selectedTag, setSelectedTag] = useState(null)
+    const [catalog, setCatalog] = useState(emptyCatalog)
+    const { games, reviewsByAppId, loading, error } = catalog
 
-  async function loadGames(tagId) {
-        setLoading(true); setError(null); setGames([])
-        try {
-            const list = await getGamesByTag(tagId)
-            setGames(list)
-        } catch (e) {
-            setError(e.message)
-        } finally {
-            setLoading(false)
+    useEffect(() => {
+        if (!selectedTag) return
+        const controller = new AbortController()
+        const { signal } = controller
+
+        getGamesByTag(selectedTag, signal).then(list => {
+            if (!signal.aborted) setCatalog({ ...emptyCatalog, games: list })
+        }).catch(error => {
+            if (!signal.aborted) setCatalog({ ...emptyCatalog, error: error.message })
+        })
+        return () => controller.abort()
+    }, [selectedTag])
+
+    useEffect(() => {
+        if (!games.length) return
+        const controller = new AbortController()
+        const { signal } = controller
+
+        async function loadReviews() {
+            for (let offset = 0; offset < games.length && !signal.aborted; offset += 4) {
+                const batch = games.slice(offset, offset + 4)
+                const results = await Promise.allSettled(batch.map(game => getReviews(game.appid, signal)))
+                if (signal.aborted) return
+                setCatalog(current => {
+                    if (current.games !== games) return current
+                    const next = { ...current.reviewsByAppId }
+                    batch.forEach((game, index) => {
+                        const result = results[index]
+                        next[game.appid] = result.status === 'fulfilled' ? result.value : null
+                    })
+                    return { ...current, reviewsByAppId: next }
+                })
+            }
         }
-  }
 
-  function handleTagChange(tagId) {
-      setSelectedTag(tagId)
-      if (tagId) {
-          loadGames(tagId)
-      } else {
-          setGames([])
-          setError(null)
-      }
-  }
+        loadReviews()
+        return () => controller.abort()
+    }, [games])
 
-  return (
-      <main>
-        <h1>Steam Explorer</h1>
-        <GenreSelector value={selectedTag} onChange={handleTagChange} />
-        {loading && <p>Загрузка игр...</p>}
-        {error && <p style={{color:'red'}}>{error}</p>}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, 200px)', gap: 16 }}>
-            {games.map(g => (
-                <div key={g.appid} style={{ border: '1px solid #ccc', padding: 8 }}>
-                    <img src={g.image} alt={g.name} width={180} />
-                    <div>{g.name}</div>
-                    <div style={{ fontSize: 12, color: '#888' }}>{g.releaseDate}</div>
-                    <div>{g.price || '—'}</div>
+    function handleTagChange(tagId) {
+        if (tagId === selectedTag) return
+        setCatalog({ ...emptyCatalog, loading: Boolean(tagId) })
+        setSelectedTag(tagId)
+    }
+
+    return (
+        <>
+            <main>
+                <h1>Steam Explorer</h1>
+                <GenreSelector onChange={handleTagChange} />
+                {loading && <p role="status">Загрузка игр...</p>}
+                {error && <p style={{ color: 'red' }} role="alert">{error}</p>}
+                {!loading && !error && selectedTag && !games.length && <p>Игры не найдены</p>}
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, 200px)', gap: 16 }}>
+                    {games.map(game => {
+                        const reviews = reviewsByAppId[game.appid]
+                        return (
+                            <div key={game.appid} style={{ border: '1px solid #ccc', padding: 8 }}>
+                                <img src={game.image} alt={game.name} width={180} />
+                                <div>{game.name}</div>
+                                <div style={{ fontSize: 12, color: '#888' }}>{game.releaseDate}</div>
+                                <div>{game.price || '—'}</div>
+                                <div className="game-review-summary">
+                                    {reviews === undefined && 'Загрузка отзывов…'}
+                                    {reviews === null && 'Отзывы недоступны'}
+                                    {reviews?.total === 0 && 'Пока нет отзывов'}
+                                    {reviews?.total > 0 && (
+                                        <>{Math.round(reviews.positive / reviews.total * 100)}% положительных
+                                            ({number.format(reviews.total)})</>
+                                    )}
+                                </div>
+                            </div>
+                        )
+                    })}
                 </div>
-            ))}
-        </div>
-      </main>
-  )
-    //{games.map(g => <GameCard key={g.appid} game={g} />)}
+            </main>
+            <ReleaseCharts
+                games={games}
+                reviewsByAppId={reviewsByAppId}
+                selectedTag={selectedTag}
+                loading={loading}
+                error={error}
+            />
+        </>
+    )
 }
 
 export default App

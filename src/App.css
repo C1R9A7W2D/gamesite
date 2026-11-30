@@ -1,3 +1,116 @@
+.genre-search {
+  position: relative;
+  width: min(18rem, calc(100% - 2rem));
+  margin: 0 auto;
+}
+
+.genre-search input {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.genre-search ul {
+  position: absolute;
+  z-index: 2;
+  inset-inline: 0;
+  max-height: 14rem;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: start;
+  background: var(--bg);
+  border: 1px solid var(--border);
+}
+
+.genre-search li {
+  padding: 0.25rem 0.5rem;
+  cursor: pointer;
+}
+
+.genre-search li:hover,
+.genre-search li[aria-selected='true'] {
+  background: var(--accent-bg);
+}
+
+.game-review-summary,
+.release-chart-note {
+  font-size: 0.8em;
+}
+
+.release-charts {
+  margin-block-start: 1.5rem;
+  padding: 1rem;
+  border-block-start: 1px solid var(--border);
+  text-align: start;
+}
+
+.release-charts section {
+  margin-block-start: 1.5rem;
+}
+
+.release-chart-scroll {
+  overflow-x: auto;
+}
+
+.release-histogram {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(7rem, 1fr);
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: center;
+}
+
+.release-histogram time,
+.release-histogram strong,
+.release-histogram small {
+  display: block;
+}
+
+.release-bar-track {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  height: 8rem;
+  border-block-end: 1px solid var(--border);
+}
+
+.release-bar {
+  flex-shrink: 0;
+  width: 65%;
+  height: var(--bar-height);
+  background: var(--accent);
+}
+
+.release-review-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin: 0.5rem 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.8em;
+}
+
+.release-review-swatch {
+  display: inline-block;
+  width: 0.8em;
+  height: 0.8em;
+  margin-inline-end: 0.35em;
+  background: var(--accent);
+}
+
+.release-review-negative {
+  background: #d97706;
+}
+
+.release-chart-note {
+  margin-block-start: 0.5rem;
+}
+
 .counter {
   font-size: 16px;
   padding: 5px 10px;
