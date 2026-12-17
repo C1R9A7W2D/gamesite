@@ -8,7 +8,9 @@ const emptyCatalog = { games: [], reviewsByAppId: {} }
 const number = new Intl.NumberFormat('ru-RU')
 
 function App() {
+    const [selectedLabel, setSelectedLabel] = useState('')
     const [selectedTag, setSelectedTag] = useState(null)
+    const [columns, setColumns] = useState([])
     const [catalog, setCatalog] = useState(emptyCatalog)
     const { games, reviewsByAppId, loading, error } = catalog
 
@@ -51,9 +53,24 @@ function App() {
         return () => controller.abort()
     }, [games])
 
-    function handleTagChange(tagId) {
+    useEffect(() => {
+        if (!selectedTag || !games.length)
+            return
+        const allLoaded = games.every(game =>
+            reviewsByAppId[game.appid] !== undefined)
+        if (!allLoaded)
+            return
+
+        setColumns(prev =>
+            prev.some(column => column.tag === selectedTag)
+                ? prev
+                : [...prev, { tag: selectedTag, label: selectedLabel, games, reviewsByAppId}])
+    }, [games, reviewsByAppId, selectedTag, selectedLabel])
+
+    function handleTagChange(tagId, tagLabel) {
         if (tagId === selectedTag) return
         setCatalog({ ...emptyCatalog, loading: Boolean(tagId) })
+        setSelectedLabel(tagLabel)
         setSelectedTag(tagId)
     }
 
@@ -89,11 +106,7 @@ function App() {
                 </div>
             </main>
             <ReleaseCharts
-                games={games}
-                reviewsByAppId={reviewsByAppId}
-                selectedTag={selectedTag}
-                loading={loading}
-                error={error}
+                columns={columns}
             />
         </>
     )

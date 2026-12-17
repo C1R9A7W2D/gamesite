@@ -25,7 +25,7 @@ export default function GenreSelector({ onChange }) {
         setQuery(tag.name)
         setOpen(false)
         setActive(-1)
-        onChange(Number(tag.tagid))
+        onChange(Number(tag.tagid), tag.name)
     }
 
     function handleKeyDown(event) {
