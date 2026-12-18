@@ -37,10 +37,8 @@ function App() {
         const controller = new AbortController()
         const { signal } = controller
 
-        //TODO: Тестовый магазин: указать здесь свою игру, а потом заменить на нормальные магазины
-        const shop = new MockStore('Shop A', [
-            { title: 'Most Games Flop', releaseDate: '2026-12-16', price: 3.5, currency: 'USD', url: 'a' },
-        ], 0)
+        // TODO: Тестовый магазин: указать здесь свою игру, а потом заменить на нормальные магазины
+        const shop = MockStore.fromSteamGames('Fake Shop', games, 0)
 
         const service = new PriceService([shop])
         service.findAllOffers(games).then(response => setPrices(response))
@@ -110,9 +108,9 @@ function App() {
                                 <img src={game.image} alt={game.name} width={180} />
                                 <div>{game.name}</div>
                                 <div style={{ fontSize: 12, color: '#888' }}>{game.releaseDate}</div>
-                                <div>{game.price || '—'}</div>
                                 <PriceList
                                     steamPrice={game.price}
+                                    game={game}
                                     offers={prices.get(game.appid)
                                 } />
                                 <div className="game-review-summary">
